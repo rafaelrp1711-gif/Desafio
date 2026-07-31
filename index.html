@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arcade Oracle - HACKED EDITION</title>
+    <style>
+      :root {
+        --bg-color: #000000;
+        --arcade-frame: #021202;
+        --screen-bg: rgba(2, 10, 2, 0.92);
+        --neon-green: #00ff41;
+        --neon-dim: #003b00;
+        --text-main: #00ff41;
+        --accent-red: #ff003c;
+        --pixel-font: "Courier New", Courier, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: var(--pixel-font);
+        image-rendering: pixelated;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        height: 100vh;
+        width: 100vw;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 15px;
+        overflow: hidden;
+        position: relative;
+      }
+
+      /* CANVAS MATRIX (Fundo Hackeado) */
+      #matrix-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 1;
+        pointer-events: none;
+      }
+
+      /* KEYFRAMES ANIMADOS */
+      @keyframes scanline {
+        0% {
+          transform: translateY(-100%);
+        }
+        100% {
+          transform: translateY(100vh);
+        }
+      }
+
+      @keyframes glitchIn {
+        0% {
+          transform: translate(4px, -2px);
+          filter: hue-rotate(90deg);
+        }
+        20% {
+          transform: translate(-4px, 2px);
+        }
+        40% {
+          transform: translate(2px, -4px);
+          filter: hue-rotate(0deg);
+        }
+        60% {
+          transform: translate(-2px, 4px);
+        }
+        100% {
+          transform: translate(0, 0);
+        }
+      }
+
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.1;
+        }
+      }
+
+      @keyframes pulseGlow {
+        0% {
+          text-shadow: 0 0 10px var(--neon-green);
+          transform: scale(0.98);
+        }
+        50% {
+          text-shadow:
+            0 0 35px var(--neon-green),
+            0 0 10px #fff;
+          transform: scale(1.03);
+        }
+        100% {
+          text-shadow: 0 0 10px var(--neon-green);
+          transform: scale(0.98);
+        }
+      }
+
+      @keyframes alertBlink {
+        0%,
+        100% {
+          border-color: var(--accent-red);
+          box-shadow: 0 0 15px var(--accent-red);
+        }
+        50% {
+          border-color: var(--neon-green);
+          box-shadow: 0 0 25px var(--neon-green);
+        }
+      }
+
+      @keyframes popIn {
+        0% {
+          transform: scale(0.8);
+          opacity: 0;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      /* Overlays CRT Retro */
+      .crt-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background:
+          linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.4) 50%),
+          radial-gradient(
+            circle at center,
+            transparent 50%,
+            rgba(0, 0, 0, 0.95) 100%
+          );
+        background-size:
+          100% 4px,
+          100% 100%;
+        z-index: 100;
+        pointer-events: none;
+      }
+
+      .crt-overlay::after {
+        content: " ";
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        right: 0;
+        background: linear-gradient(
+          rgba(0, 0, 0, 0) 0%,
+          rgba(0, 255, 65, 0.15) 50%,
+          rgba(0, 0, 0, 0) 100%
+        );
+        opacity: 0.7;
+        animation: scanline 4s linear infinite;
+      }
+
+      .arcade-machine {
+        position: relative;
+        z-index: 10;
+        background-color: var(--arcade-frame);
+        border: 4px solid var(--neon-green);
+        border-radius: 20px;
+        padding: 20px;
+        width: 98vw;
+        height: 96vh;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 0 40px rgba(0, 255, 65, 0.3);
+        animation: alertBlink 4s infinite ease-in-out;
+      }
+
+      .screen {
+        background-color: var(--screen-bg);
+        border: 3px solid var(--neon-green);
+        border-radius: 12px;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        padding: 25px;
+        position: relative;
+        overflow: hidden;
+        backdrop-filter: blur(2px);
+      }
+
+      .glitch-effect {
+        animation: glitchIn 0.2s ease-out;
+      }
+
+      h1 {
+        font-size: 2.8rem;
+        color: var(--neon-green);
+        text-transform: uppercase;
+        text-align: center;
+        letter-spacing: 6px;
+        margin-bottom: 5px;
+        text-shadow: 0 0 15px var(--neon-green);
+      }
+
+      /* TELA INICIAL */
+      .start-screen {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100%;
+        text-align: center;
+        gap: 25px;
+      }
+
+      .hacked-banner {
+        color: var(--accent-red);
+        font-size: 1.2rem;
+        background: rgba(255, 0, 60, 0.15);
+        border: 1px solid var(--accent-red);
+        padding: 5px 15px;
+        animation: blink 0.8s infinite;
+        text-shadow: 0 0 8px var(--accent-red);
+      }
+
+      .start-title {
+        font-size: 3.5rem;
+        color: var(--neon-green);
+        text-shadow: 0 0 25px var(--neon-green);
+        letter-spacing: 4px;
+        animation: pulseGlow 2.5s infinite ease-in-out;
+      }
+
+      .start-instructions {
+        font-size: 1.3rem;
+        color: var(--text-main);
+        max-width: 650px;
+        line-height: 1.6;
+        border: 2px dashed var(--neon-green);
+        padding: 20px;
+        border-radius: 8px;
+        background: rgba(0, 255, 65, 0.03);
+        box-shadow: inset 0 0 15px rgba(0, 255, 65, 0.1);
+      }
+
+      .btn-start {
+        background: var(--neon-green);
+        color: #000;
+        font-size: 2rem;
+        padding: 18px 45px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: bold;
+        text-transform: uppercase;
+        box-shadow: 0 0 25px var(--neon-green);
+        animation: blink 1.2s infinite;
+        letter-spacing: 3px;
+        transition: all 0.2s;
+      }
+
+      .btn-start:hover {
+        background: #fff;
+        box-shadow: 0 0 45px #fff;
+        transform: scale(1.05);
+        animation: none;
+      }
+
+      /* TELA DE JOGO */
+      #game-container {
+        display: none;
+        flex-direction: column;
+        flex-grow: 1;
+        height: 100%;
+      }
+
+      .card-tracker {
+        font-size: 1.5rem;
+        color: var(--neon-green);
+        font-weight: bold;
+        text-transform: uppercase;
+        text-align: center;
+        margin-bottom: 10px;
+        text-shadow: 0 0 8px var(--neon-green);
+      }
+
+      .numbers-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+        gap: 12px;
+        flex-grow: 1;
+        background: rgba(0, 10, 0, 0.7);
+        padding: 20px;
+        border-radius: 8px;
+        border: 2px solid var(--neon-green);
+        margin-bottom: 20px;
+      }
+
+      .num-item {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: rgba(0, 255, 65, 0.05);
+        border: 1px solid rgba(0, 255, 65, 0.3);
+        border-radius: 6px;
+        font-size: 2rem;
+        color: var(--text-main);
+        font-weight: bold;
+        text-shadow: 0 0 8px var(--neon-green);
+        transition: all 0.2s ease;
+        animation: popIn 0.2s ease-out backwards;
+      }
+
+      .num-item:hover {
+        background: rgba(0, 255, 65, 0.25);
+        border-color: var(--neon-green);
+        transform: scale(1.08);
+      }
+
+      .numbers-grid.flash-yes {
+        background: rgba(0, 255, 65, 0.35);
+      }
+      .numbers-grid.flash-no {
+        background: rgba(255, 0, 60, 0.35);
+      }
+
+      .control-panel {
+        display: flex;
+        gap: 30px;
+        justify-content: center;
+        padding: 5px 0;
+      }
+
+      button.btn-action {
+        flex: 1;
+        max-width: 450px;
+        padding: 20px;
+        border: 3px solid var(--neon-green);
+        border-radius: 8px;
+        font-size: 1.8rem;
+        font-weight: bold;
+        cursor: pointer;
+        text-transform: uppercase;
+        transition: all 0.1s;
+        color: #000;
+        letter-spacing: 2px;
+      }
+
+      button.btn-action:active {
+        transform: translateY(4px);
+      }
+
+      .btn-yes {
+        background: var(--neon-green);
+        box-shadow: 0 0 20px var(--neon-green);
+      }
+      .btn-yes:hover {
+        background: #66ff8c;
+        box-shadow: 0 0 35px var(--neon-green);
+      }
+
+      .btn-no {
+        background: var(--accent-red);
+        border-color: var(--accent-red);
+        box-shadow: 0 0 20px var(--accent-red);
+        color: #fff;
+      }
+      .btn-no:hover {
+        background: #ff3366;
+        box-shadow: 0 0 35px var(--accent-red);
+      }
+
+      /* TELA FINAL */
+      .result-screen {
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100%;
+        text-align: center;
+        padding: 20px;
+      }
+
+      .calculating-text {
+        font-size: 2rem;
+        color: var(--accent-red);
+        animation: blink 0.3s infinite;
+        letter-spacing: 4px;
+        text-shadow: 0 0 10px var(--accent-red);
+      }
+
+      .defeat-quote {
+        display: none;
+        font-size: 1.3rem;
+        color: var(--accent-red);
+        border: 2px dashed var(--accent-red);
+        padding: 15px 25px;
+        border-radius: 8px;
+        background: rgba(255, 0, 60, 0.1);
+        max-width: 700px;
+        margin-bottom: 10px;
+        text-shadow: 0 0 8px var(--accent-red);
+        line-height: 1.4;
+        animation: popIn 0.4s ease-out;
+      }
+
+      .result-number {
+        font-size: 11rem;
+        font-weight: 900;
+        color: var(--neon-green);
+        margin: 0;
+        line-height: 1;
+        display: none;
+        animation: pulseGlow 1.5s infinite ease-in-out;
+      }
+
+      .btn-restart {
+        background: #000;
+        color: var(--neon-green);
+        border: 2px solid var(--neon-green);
+        border-radius: 8px;
+        padding: 16px 35px;
+        font-size: 1.4rem;
+        font-weight: bold;
+        cursor: pointer;
+        text-transform: uppercase;
+        box-shadow: 0 0 15px var(--neon-green);
+        display: none;
+        margin-top: 20px;
+        animation: popIn 0.4s ease-out;
+      }
+
+      .btn-restart:hover {
+        background: var(--neon-green);
+        color: #000;
+        transform: scale(1.05);
+      }
+
+      @media (max-height: 700px) {
+        h1 {
+          font-size: 2rem;
+        }
+        .start-title {
+          font-size: 2.2rem;
+        }
+        .num-item {
+          font-size: 1.4rem;
+        }
+        button.btn-action {
+          font-size: 1.3rem;
+          padding: 12px;
+        }
+        .result-number {
+          font-size: 7rem;
+        }
+        .defeat-quote {
+          font-size: 1rem;
+          padding: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- CANVAS DO EFEITO HACKER / MATRIX -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <div class="crt-overlay"></div>
+
+    <div class="arcade-machine">
+      <div class="screen">
+        <!-- TELA 1: INICIAL -->
+        <div class="start-screen glitch-effect" id="start-screen">
+          <div class="hacked-banner">
+            [ WARNING: SYSTEM OVERRIDE BY OPERATOR ]
+          </div>
+          <div class="start-title">ARCADE ORACLE</div>
+          <div class="start-instructions">
+            ESCOLHA UM NÚMERO DE
+            <strong style="color: #fff">1 A 63</strong>.<br /><br />
+            O ALGORITMO IRÁ EXTRAIR O NÚMERO DOS SEUS DADOS CEREBRAIS EM 6
+            ETAPAS.
+          </div>
+          <button class="btn-start" onclick="startGame()">
+            INICIAR INVASÃO
+          </button>
+        </div>
+
+        <!-- TELA 2: JOGO -->
+        <div id="game-container">
+          <h1>Arcade Oracle</h1>
+          <div class="card-tracker" id="tracker">Cartela 1 / 6</div>
+          <p
+            style="
+              text-align: center;
+              color: var(--neon-green);
+              font-size: 1.1rem;
+              margin-bottom: 8px;
+            "
+          >
+            > O SEU NÚMERO ESTÁ NO DUMP ABAIXO?
+          </p>
+
+          <div class="numbers-grid" id="grid"></div>
+
+          <div class="control-panel">
+            <button class="btn-action btn-yes" onclick="answer(true)">
+              Sim
+            </button>
+            <button class="btn-action btn-no" onclick="answer(false)">
+              Não
+            </button>
+          </div>
+        </div>
+
+        <!-- TELA 3: RESULTADO FINAL -->
+        <div class="result-screen" id="result-screen">
+          <div class="calculating-text" id="calc-text">
+            > DECODIFICANDO MEMÓRIA...
+          </div>
+
+          <div class="defeat-quote" id="defeat-quote"></div>
+          <div class="result-number" id="final-number">0</div>
+
+          <button class="btn-restart" id="restart-btn" onclick="restart()">
+            Reiniciar Sistema
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /* --- EFEITO CHUVA MATRIX (CANVAS) --- */
+      const canvas = document.getElementById("matrix-canvas");
+      const ctx = canvas.getContext("2d");
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+
+      const chars = "0123456789ABCDEF$%#@&*XYZ";
+      const fontSize = 16;
+      let columns = Math.floor(canvas.width / fontSize);
+      let drops = Array(columns).fill(1);
+
+      function drawMatrix() {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#00ff41";
+        ctx.font = fontSize + "px monospace";
+
+        for (let i = 0; i < drops.length; i++) {
+          const text = chars.charAt(Math.floor(Math.random() * chars.length));
+          ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+          if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+            drops[i] = 0;
+          }
+          drops[i]++;
+        }
+      }
+      setInterval(drawMatrix, 33);
+
+      /* --- LÓGICA DO JOGO --- */
+      let currentStep = 0;
+      let totalSum = 0;
+      const bitValues = [1, 2, 4, 8, 16, 32];
+
+      const defeatQuotes = [
+        '"ERROR 404: Minha superioridade robótica foi hackeada! O número extraído foi:"',
+        '"Acesso negado! Suas ondas cerebrais burlaram meu firewall. O valor é:"',
+        '"SISTEMA CORROMPIDO... Minhas placas de circuito foram humilhadas. Resultado:"',
+        '"Maldito humano e sua chave binária! Você pensou em:"',
+        '"Desconectando do servidor para purgar os logs... A resposta era:"',
+        '"Ataque de força bruta bem-sucedido! O número encontrado no seu cérebro foi:"',
+      ];
+
+      function getCardNumbers(bitValue) {
+        const nums = [];
+        for (let i = 1; i <= 63; i++) {
+          if ((i & bitValue) !== 0) {
+            nums.push(i);
+          }
+        }
+        return nums;
+      }
+
+      function startGame() {
+        document.getElementById("start-screen").style.display = "none";
+        const gameContainer = document.getElementById("game-container");
+        gameContainer.style.display = "flex";
+        gameContainer.classList.add("glitch-effect");
+        renderStep();
+      }
+
+      function renderStep() {
+        if (currentStep >= bitValues.length) {
+          showResult();
+          return;
+        }
+
+        document.getElementById("tracker").innerText =
+          `Bloco ${currentStep + 1} / 6`;
+        const grid = document.getElementById("grid");
+        grid.innerHTML = "";
+
+        const numbers = getCardNumbers(bitValues[currentStep]);
+        numbers.forEach((num, index) => {
+          const div = document.createElement("div");
+          div.className = "num-item";
+          div.innerText = num;
+          div.style.animationDelay = `${index * 0.01}s`;
+          grid.appendChild(div);
+        });
+
+        grid.classList.remove("glitch-effect");
+        void grid.offsetWidth;
+        grid.classList.add("glitch-effect");
+      }
+
+      function answer(isIncluded) {
+        const grid = document.getElementById("grid");
+
+        if (isIncluded) {
+          totalSum += bitValues[currentStep];
+          grid.classList.add("flash-yes");
+        } else {
+          grid.classList.add("flash-no");
+        }
+
+        setTimeout(() => {
+          grid.classList.remove("flash-yes", "flash-no");
+          currentStep++;
+          renderStep();
+        }, 150);
+      }
+
+      function showResult() {
+        document.getElementById("game-container").style.display = "none";
+
+        const resultScreen = document.getElementById("result-screen");
+        const calcText = document.getElementById("calc-text");
+        const defeatQuote = document.getElementById("defeat-quote");
+        const finalNumber = document.getElementById("final-number");
+        const restartBtn = document.getElementById("restart-btn");
+
+        const randomQuote =
+          defeatQuotes[Math.floor(Math.random() * defeatQuotes.length)];
+        defeatQuote.innerText = randomQuote;
+
+        resultScreen.style.display = "flex";
+        calcText.style.display = "block";
+        defeatQuote.style.display = "none";
+        finalNumber.style.display = "none";
+        restartBtn.style.display = "none";
+
+        setTimeout(() => {
+          calcText.innerText = "> CRASH DO SISTEMA DETECTADO!";
+          setTimeout(() => {
+            calcText.style.display = "none";
+            defeatQuote.style.display = "block";
+
+            finalNumber.innerText = totalSum;
+            finalNumber.style.display = "block";
+
+            restartBtn.style.display = "block";
+          }, 700);
+        }, 1200);
+      }
+
+      function restart() {
+        currentStep = 0;
+        totalSum = 0;
+        document.getElementById("result-screen").style.display = "none";
+        document.getElementById("calc-text").innerText =
+          "> DECODIFICANDO MEMÓRIA...";
+        startGame();
+      }
+    </script>
+  </body>
+</html>
